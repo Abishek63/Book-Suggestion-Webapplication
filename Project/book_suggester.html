@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mood & Genre-Based Book Suggestion App</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #4a6fa5;
+            --secondary-color: #6c5ce7;
+            --accent-color: #ff7979;
+            --bg-color: #f8f9fa;
+            --card-bg: #ffffff;
+            --text-color: #333333;
+            --text-secondary: #6c757d;
+            --border-color: #e9ecef;
+            --shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            --shadow-hover: 0 8px 15px rgba(0, 0, 0, 0.2);
+            --transition: all 0.3s ease;
+        }
+
+        [data-theme="dark"] {
+            --primary-color: #6a9bd1;
+            --secondary-color: #8b7ff7;
+            --accent-color: #ff9999;
+            --bg-color: #1a1a2e;
+            --card-bg: #16213e;
+            --text-color: #f8f9fa;
+            --text-secondary: #adb5bd;
+            --border-color: #343a40;
+            --shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+            --shadow-hover: 0 8px 15px rgba(0, 0, 0, 0.5);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            transition: var(--transition);
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        /* Header Styles */
+        header {
+            background-color: var(--card-bg);
+            box-shadow: var(--shadow);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            transition: var(--transition);
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 0;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+
+        .logo i {
+            font-size: 2rem;
+        }
+
+        .theme-toggle {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: var(--text-color);
+            transition: var(--transition);
+        }
+
+        .theme-toggle:hover {
+            transform: rotate(180deg);
+            color: var(--primary-color);
+        }
+
+        /* Main Content Styles */
+        main {
+            padding: 2rem 0;
+        }
+
+        .search-section {
+            background-color: var(--card-bg);
+            border-radius: 10px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: var(--shadow);
+            transition: var(--transition);
+        }
+
+        .search-controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .control-group label {
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        .control-group select,
+        .search-input {
+            padding: 0.75rem;
+            border-radius: 5px;
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-size: 1rem;
+            transition: var(--transition);
+        }
+
+        .control-group select:focus,
+        .search-input:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(74, 111, 165, 0.2);
+        }
+
+        .search-btn {
+            padding: 0.75rem 1.5rem;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .search-btn:hover {
+            background-color: var(--secondary-color);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        /* Loading Spinner */
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 2rem;
+        }
+
+        .spinner {
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            border-radius: 50%;
+            border-top: 4px solid var(--primary-color);
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Book Cards Section */
+        .books-section {
+            margin-bottom: 2rem;
+        }
+
+        .section-title {
+            font-size: 1.5rem;
+            margin-bottom: 1.5rem;
+            color: var(--primary-color);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .books-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .book-card {
+            background-color: var(--card-bg);
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: var(--shadow);
+            transition: var(--transition);
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        .book-card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .book-cover {
+            height: 320px; /* Increased height for better image display */
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: var(--bg-color);
+            position: relative;
+        }
+
+        .book-cover img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.5s ease;
+        }
+
+        .book-card:hover .book-cover img {
+            transform: scale(1.05);
+        }
+
+        .book-cover .placeholder {
+            font-size: 3rem;
+            color: var(--text-secondary);
+        }
+
+        .book-cover .image-loading {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: rgba(255, 255, 255, 0.8);
+            z-index: 1;
+        }
+
+        .book-cover .image-loading .spinner {
+            width: 30px;
+            height: 30px;
+            border-width: 3px;
+        }
+
+        .book-info {
+            padding: 1rem;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .book-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: var(--text-color);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .book-author {
+            color: var(--text-secondary);
+            margin-bottom: 0.75rem;
+            font-size: 0.9rem;
+        }
+
+        .book-description {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-bottom: 1rem;
+            flex-grow: 1;
+            overflow: hidden;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+        }
+
+        .book-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .book-btn {
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 5px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: var(--transition);
+            flex-grow: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.25rem;
+        }
+
+        .view-btn {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .view-btn:hover {
+            background-color: var(--secondary-color);
+        }
+
+        .favorite-btn {
+            background-color: transparent;
+            color: var(--accent-color);
+            border: 1px solid var(--accent-color);
+        }
+
+        .favorite-btn:hover {
+            background-color: var(--accent-color);
+            color: white;
+        }
+
+        .favorite-btn.active {
+            background-color: var(--accent-color);
+            color: white;
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 3rem 1rem;
+            color: var(--text-secondary);
+        }
+
+        .empty-state i {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            color: var(--text-secondary);
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+
+        .modal-content {
+            background-color: var(--card-bg);
+            border-radius: 10px;
+            max-width: 800px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 2rem;
+            position: relative;
+            animation: modalOpen 0.3s ease;
+        }
+
+        @keyframes modalOpen {
+            from {
+                opacity: 0;
+                transform: scale(0.8);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: var(--text-secondary);
+            transition: var(--transition);
+        }
+
+        .modal-close:hover {
+            color: var(--accent-color);
+            transform: rotate(90deg);
+        }
+
+        .modal-book {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 2rem;
+        }
+
+        .modal-book-cover {
+            height: 450px; /* Increased height for better image display */
+            overflow: hidden;
+            border-radius: 5px;
+            background-color: var(--bg-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .modal-book-cover img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain; /* Changed to contain to show full book cover */
+        }
+
+        .modal-book-cover .placeholder {
+            font-size: 5rem;
+            color: var(--text-secondary);
+        }
+
+        .modal-book-info h2 {
+            margin-bottom: 0.5rem;
+            color: var(--primary-color);
+        }
+
+        .modal-book-info .author {
+            color: var(--text-secondary);
+            margin-bottom: 1rem;
+            font-size: 1.1rem;
+        }
+
+        .modal-book-info .description {
+            margin-bottom: 1.5rem;
+            line-height: 1.6;
+        }
+
+        .modal-book-info .metadata {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .metadata-item {
+            background-color: var(--bg-color);
+            padding: 0.75rem;
+            border-radius: 5px;
+        }
+
+        .metadata-label {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.25rem;
+        }
+
+        .metadata-value {
+            font-weight: 600;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .modal-btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 5px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .modal-btn-primary {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .modal-btn-primary:hover {
+            background-color: var(--secondary-color);
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .search-controls {
+                grid-template-columns: 1fr;
+            }
+
+            .books-grid {
+                grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            }
+
+            .modal-book {
+                grid-template-columns: 1fr;
+            }
+
+            .modal-book-cover {
+                height: 350px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .books-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Notification Toast */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background-color: var(--card-bg);
+            color: var(--text-color);
+            padding: 1rem 1.5rem;
+            border-radius: 5px;
+            box-shadow: var(--shadow-hover);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transform: translateX(400px);
+            transition: transform 0.3s ease;
+            z-index: 2000;
+        }
+
+        .toast.show {
+            transform: translateX(0);
+        }
+
+        .toast.success {
+            border-left: 4px solid #4caf50;
+        }
+
+        .toast.error {
+            border-left: 4px solid #f44336;
+        }
+
+        .toast.info {
+            border-left: 4px solid var(--primary-color);
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <div class="header-content">
+                <div class="logo">
+                    <i class="fas fa-book-open"></i>
+                    <span>BookMinds</span>
+                </div>
+                <button class="theme-toggle" id="themeToggle">
+                    <i class="fas fa-moon"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <div class="container">
+            <section class="search-section">
+                <div class="search-controls">
+                    <div class="control-group">
+                        <label for="moodSelect">Select Mood</label>
+                        <select id="moodSelect">
+                            <option value="">Select a mood</option>
+                            <option value="happy">Happy</option>
+                            <option value="sad">Sad</option>
+                            <option value="relaxed">Relaxed</option>
+                            <option value="motivated">Motivated</option>
+                            <option value="romantic">Romantic</option>
+                            <option value="curious">Curious</option>
+                            <option value="adventurous">Adventurous</option>
+                            <option value="nostalgic">Nostalgic</option>
+                        </select>
+                    </div>
+                    <div class="control-group">
+                        <label for="genreSelect">Select Genre</label>
+                        <select id="genreSelect">
+                            <option value="">Select a genre</option>
+                            <option value="fiction">Fiction</option>
+                            <option value="mystery">Mystery</option>
+                            <option value="science">Science</option>
+                            <option value="self-help">Self-help</option>
+                            <option value="biography">Biography</option>
+                            <option value="fantasy">Fantasy</option>
+                            <option value="romance">Romance</option>
+                            <option value="thriller">Thriller</option>
+                            <option value="history">History</option>
+                            <option value="poetry">Poetry</option>
+                        </select>
+                    </div>
+                    <div class="control-group">
+                        <label for="searchInput">Search Books</label>
+                        <input type="text" id="searchInput" class="search-input" placeholder="Enter keywords...">
+                    </div>
+                    <div class="control-group">
+                        <label>&nbsp;</label>
+                        <button class="search-btn" id="searchBtn">
+                            <i class="fas fa-search"></i>
+                            Search
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Loading books...</p>
+            </div>
+
+            <section class="books-section">
+                <h2 class="section-title">
+                    <i class="fas fa-book"></i>
+                    Book Recommendations
+                </h2>
+                <div class="books-grid" id="booksGrid">
+                    <div class="empty-state">
+                        <i class="fas fa-book-reader"></i>
+                        <p>Select a mood and genre or search for books to get recommendations</p>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- Book Detail Modal -->
+    <div class="modal" id="bookModal">
+        <div class="modal-content">
+            <button class="modal-close" id="modalClose">
+                <i class="fas fa-times"></i>
+            </button>
+            <div class="modal-book" id="modalBook">
+                <!-- Modal content will be dynamically inserted here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div class="toast" id="toast">
+        <i class="fas fa-info-circle"></i>
+        <span id="toastMessage">Notification message</span>
+    </div>
+
+    <script>
+        // DOM Elements
+        const themeToggle = document.getElementById('themeToggle');
+        const moodSelect = document.getElementById('moodSelect');
+        const genreSelect = document.getElementById('genreSelect');
+        const searchInput = document.getElementById('searchInput');
+        const searchBtn = document.getElementById('searchBtn');
+        const booksGrid = document.getElementById('booksGrid');
+        const loading = document.getElementById('loading');
+        const bookModal = document.getElementById('bookModal');
+        const modalClose = document.getElementById('modalClose');
+        const modalBook = document.getElementById('modalBook');
+        const toast = document.getElementById('toast');
+        const toastMessage = document.getElementById('toastMessage');
+
+        // State
+        let currentBooks = [];
+        let favorites = JSON.parse(localStorage.getItem('favorites')) || [];
+
+        // Mood to search term mapping
+        const moodSearchTerms = {
+            happy: 'joy happiness uplifting',
+            sad: 'sadness melancholy healing',
+            relaxed: 'calm peaceful meditation',
+            motivated: 'motivation inspiration success',
+            romantic: 'romance love relationships',
+            curious: 'curiosity mystery discovery',
+            adventurous: 'adventure exploration journey',
+            nostalgic: 'nostalgia memories past'
+        };
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            initializeTheme();
+            setupEventListeners();
+        });
+
+        // Theme Toggle
+        function initializeTheme() {
+            const savedTheme = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-theme', savedTheme);
+            updateThemeIcon(savedTheme);
+        }
+
+        function updateThemeIcon(theme) {
+            const icon = themeToggle.querySelector('i');
+            icon.className = theme === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+        }
+
+        themeToggle.addEventListener('click', () => {
+            const currentTheme = document.documentElement.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            
+            document.documentElement.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            updateThemeIcon(newTheme);
+            
+            showToast(`Switched to ${newTheme} mode`, 'info');
+        });
+
+        // Event Listeners
+        function setupEventListeners() {
+            searchBtn.addEventListener('click', searchBooks);
+            searchInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') searchBooks();
+            });
+            
+            moodSelect.addEventListener('change', () => {
+                if (moodSelect.value && genreSelect.value) {
+                    searchBooks();
+                }
+            });
+            
+            genreSelect.addEventListener('change', () => {
+                if (moodSelect.value && genreSelect.value) {
+                    searchBooks();
+                }
+            });
+            
+            modalClose.addEventListener('click', closeModal);
+            bookModal.addEventListener('click', (e) => {
+                if (e.target === bookModal) closeModal();
+            });
+        }
+
+        // Search Books
+        async function searchBooks() {
+            const searchTerm = searchInput.value.trim();
+            const mood = moodSelect.value;
+            const genre = genreSelect.value;
+            
+            if (!searchTerm && (!mood || !genre)) {
+                showToast('Please enter a search term or select both mood and genre', 'error');
+                return;
+            }
+            
+            showLoading(true);
+            
+            try {
+                let query = '';
+                
+                if (searchTerm) {
+                    query = searchTerm;
+                } else if (mood && genre) {
+                    query = `${moodSearchTerms[mood]} ${genre}`;
+                }
+                
+                const response = await fetch(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(query)}&maxResults=20`);
+                const data = await response.json();
+                
+                if (data.items && data.items.length > 0) {
+                    currentBooks = data.items;
+                    renderBooks(data.items);
+                    showToast(`Found ${data.items.length} books`, 'success');
+                } else {
+                    booksGrid.innerHTML = `
+                        <div class="empty-state">
+                            <i class="fas fa-search"></i>
+                            <p>No books found. Try different keywords.</p>
+                        </div>
+                    `;
+                    showToast('No books found', 'error');
+                }
+            } catch (error) {
+                console.error('Error fetching books:', error);
+                showToast('Failed to fetch books. Please try again.', 'error');
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        // Render Books
+        function renderBooks(books) {
+            booksGrid.innerHTML = '';
+            
+            books.forEach(book => {
+                const bookCard = createBookCard(book);
+                booksGrid.appendChild(bookCard);
+            });
+        }
+
+        function getHighQualityImageUrl(imageLinks) {
+            if (!imageLinks) return null;
+            
+
+            if (imageLinks.extraLarge) return imageLinks.extraLarge.replace('http://', 'https://');
+            if (imageLinks.large) return imageLinks.large.replace('http://', 'https://');
+            if (imageLinks.medium) return imageLinks.medium.replace('http://', 'https://');
+            if (imageLinks.small) return imageLinks.small.replace('http://', 'https://');
+            if (imageLinks.thumbnail) return imageLinks.thumbnail.replace('http://', 'https://');
+            if (imageLinks.smallThumbnail) return imageLinks.smallThumbnail.replace('http://', 'https://');
+            
+            return null;
+        }
+
+        // Create Book Card
+        function createBookCard(book) {
+            const volumeInfo = book.volumeInfo;
+            const bookId = book.id;
+            const title = volumeInfo.title || 'Unknown Title';
+            const authors = volumeInfo.authors ? volumeInfo.authors.join(', ') : 'Unknown Author';
+            const description = volumeInfo.description || 'No description available';
+            const imageUrl = getHighQualityImageUrl(volumeInfo.imageLinks);
+            const isFavorite = favorites.includes(bookId);
+            
+            const bookCard = document.createElement('div');
+            bookCard.className = 'book-card';
+            bookCard.innerHTML = `
+                <div class="book-cover">
+                    <div class="image-loading" id="loading-${bookId}">
+                        <div class="spinner"></div>
+                    </div>
+                    ${imageUrl ? `<img src="${imageUrl}" alt="${title}" data-id="${bookId}" style="display:none;">` : '<div class="placeholder"><i class="fas fa-book"></i></div>'}
+                </div>
+                <div class="book-info">
+                    <h3 class="book-title">${title}</h3>
+                    <p class="book-author">${authors}</p>
+                    <p class="book-description">${description}</p>
+                    <div class="book-actions">
+                        <button class="book-btn view-btn" data-id="${bookId}">
+                            <i class="fas fa-eye"></i>
+                            View
+                        </button>
+                        <button class="book-btn favorite-btn ${isFavorite ? 'active' : ''}" data-id="${bookId}">
+                            <i class="fas fa-heart"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+            
+            // Add event listeners
+            const viewBtn = bookCard.querySelector('.view-btn');
+            const favoriteBtn = bookCard.querySelector('.favorite-btn');
+            const bookImage = bookCard.querySelector('img');
+            
+            viewBtn.addEventListener('click', () => {
+                openBookModal(bookId);
+            });
+            
+            favoriteBtn.addEventListener('click', () => {
+                toggleFavorite(bookId, favoriteBtn);
+            });
+            
+            // Handle image loading
+            if (bookImage) {
+                bookImage.addEventListener('load', () => {
+                    const loadingElement = document.getElementById(`loading-${bookId}`);
+                    if (loadingElement) {
+                        loadingElement.style.display = 'none';
+                    }
+                    bookImage.style.display = 'block';
+                });
+                
+                bookImage.addEventListener('error', () => {
+                    const loadingElement = document.getElementById(`loading-${bookId}`);
+                    if (loadingElement) {
+                        loadingElement.style.display = 'none';
+                    }
+                    
+                    // Replace with placeholder if image fails to load
+                    const bookCover = bookCard.querySelector('.book-cover');
+                    bookCover.innerHTML = '<div class="placeholder"><i class="fas fa-book"></i></div>';
+                });
+            }
+            
+            return bookCard;
+        }
+
+        // Open Book Modal
+        function openBookModal(bookId) {
+            const book = currentBooks.find(b => b.id === bookId);
+            if (!book) return;
+            
+            const volumeInfo = book.volumeInfo;
+            const title = volumeInfo.title || 'Unknown Title';
+            const authors = volumeInfo.authors ? volumeInfo.authors.join(', ') : 'Unknown Author';
+            const description = volumeInfo.description || 'No description available';
+            const imageUrl = getHighQualityImageUrl(volumeInfo.imageLinks);
+            const publisher = volumeInfo.publisher || 'Unknown Publisher';
+            const publishedDate = volumeInfo.publishedDate || 'Unknown Date';
+            const pageCount = volumeInfo.pageCount || 'Unknown';
+            const language = volumeInfo.language || 'Unknown';
+            const averageRating = volumeInfo.averageRating || 'Not rated';
+            const ratingsCount = volumeInfo.ratingsCount || 0;
+            const previewLink = volumeInfo.previewLink || '#';
+            
+            modalBook.innerHTML = `
+                <div class="modal-book-cover">
+                    ${imageUrl ? `<img src="${imageUrl}" alt="${title}">` : '<div class="placeholder"><i class="fas fa-book"></i></div>'}
+                </div>
+                <div class="modal-book-info">
+                    <h2>${title}</h2>
+                    <p class="author">by ${authors}</p>
+                    <div class="metadata">
+                        <div class="metadata-item">
+                            <div class="metadata-label">Publisher</div>
+                            <div class="metadata-value">${publisher}</div>
+                        </div>
+                        <div class="metadata-item">
+                            <div class="metadata-label">Published</div>
+                            <div class="metadata-value">${publishedDate}</div>
+                        </div>
+                        <div class="metadata-item">
+                            <div class="metadata-label">Pages</div>
+                            <div class="metadata-value">${pageCount}</div>
+                        </div>
+                        <div class="metadata-item">
+                            <div class="metadata-label">Language</div>
+                            <div class="metadata-value">${language.toUpperCase()}</div>
+                        </div>
+                        <div class="metadata-item">
+                            <div class="metadata-label">Rating</div>
+                            <div class="metadata-value">${averageRating} (${ratingsCount} reviews)</div>
+                        </div>
+                    </div>
+                    <div class="description">
+                        ${description}
+                    </div>
+                    <div class="modal-actions">
+                        <a href="${previewLink}" target="_blank" class="modal-btn modal-btn-primary">
+                            <i class="fas fa-external-link-alt"></i>
+                            Preview on Google Books
+                        </a>
+                    </div>
+                </div>
+            `;
+            
+            bookModal.style.display = 'flex';
+        }
+
+        // Close Modal
+        function closeModal() {
+            bookModal.style.display = 'none';
+        }
+
+        // Toggle Favorite
+        function toggleFavorite(bookId, button) {
+            const index = favorites.indexOf(bookId);
+            
+            if (index === -1) {
+                favorites.push(bookId);
+                button.classList.add('active');
+                showToast('Added to favorites', 'success');
+            } else {
+                favorites.splice(index, 1);
+                button.classList.remove('active');
+                showToast('Removed from favorites', 'info');
+            }
+            
+            localStorage.setItem('favorites', JSON.stringify(favorites));
+        }
+
+        // Show Loading
+        function showLoading(show) {
+            loading.style.display = show ? 'block' : 'none';
+        }
+
+        // Show Toast
+        function showToast(message, type = 'info') {
+            toastMessage.textContent = message;
+            toast.className = `toast ${type}`;
+            toast.classList.add('show');
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
